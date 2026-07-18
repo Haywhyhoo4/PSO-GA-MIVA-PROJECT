@@ -18,6 +18,8 @@ Build and verify a live SDN comparison dashboard that combines:
 6. Added a dedicated architecture page under `pages/02_Architecture.py` with a visual SVG diagram and live interaction context.
 7. Debugged the optimization callback shape so the Pyswarms objective returns a valid particle-wise cost vector.
 8. Updated the Streamlit app to show live API status, latency/response timing, and a refresh-driven telemetry panel.
+9. Expanded the local API payload so it now serves convergence history, live telemetry rows, anomaly data, and route statistics.
+10. Switched the main dashboard and statistics page to render directly from the API payload instead of relying on button-triggered local recomputation.
 
 ## Files of Interest
 
@@ -64,13 +66,28 @@ Evidence:
 - The endpoint returned a JSON payload containing live route and telemetry values.
 - This confirms the local telemetry source is active.
 
+### 4. Rich live payload verification
+Command:
+
+```bash
+curl -s http://127.0.0.1:8000/api/metrics > /tmp/pso_ga_live_metrics.json
+python -c "import json; payload=json.load(open('/tmp/pso_ga_live_metrics.json')); print(payload['scenario']); print(len(payload['live_analytics']['cost_history'])); print(len(payload['live_analytics']['telemetry_rows'])); print(payload['statistics_report']['best_path'])"
+```
+
+Evidence:
+- The API returned a live scenario label.
+- The response included 8 convergence points.
+- The response included 48 telemetry rows.
+- The response included a best path inside the statistics report.
+
 ## Current Runtime Status
 
 - Local API server: active on `http://127.0.0.1:8000`
 - Streamlit dashboard: active locally via the project app entrypoint.
 - Architecture page: available as a second Streamlit page in the multi-page dashboard with the system diagram and live interaction summary.
-- Statistics page: available as a third page in the multipage dashboard and linked to the generated JSON statistics report.
+- Statistics page: available as a third page in the multipage dashboard and linked to the live API with JSON fallback.
 - The architecture SVG asset is packaged under the Streamlit app asset directory for stable media loading.
+- The main analytics page, moving curves, telemetry snapshot, and route statistics now refresh continuously from the local API.
 - Port 8501 and 8502 were previously attempted, but each had a conflicting process or startup state.
 
 ## Interpretation

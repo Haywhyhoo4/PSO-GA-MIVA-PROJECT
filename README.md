@@ -82,8 +82,10 @@ The project has been validated with fresh verification commands:
 
 - `python -m py_compile mininet_onos_streamlit/app.py mininet_onos_streamlit/pages/02_Architecture.py`
 - `streamlit run mininet_onos_streamlit/app.py`
+- `python -m py_compile realtime_comparison_dashboard.py mininet_onos_streamlit/app.py mininet_onos_streamlit/pages/02_Architecture.py mininet_onos_streamlit/pages/03_Statistics.py`
+- `curl -s http://127.0.0.1:8000/api/metrics`
 
-These checks confirm the dashboard and architecture page are syntactically valid and can be served locally.
+These checks confirm the dashboard pages and live API server are syntactically valid and can be served locally.
 
 ## Process Self-Documentation
 
@@ -95,12 +97,14 @@ A full execution and verification trail is recorded in [PROCESS_LOG.md](PROCESS_
 - Architecture overview page in the Streamlit multipage app showing the Mininet → ONOS → Pyswarms control loop with a live telemetry-backed system diagram.
 - The architecture page is packaged as a dedicated multipage Streamlit entry and loads the diagram from the local app asset store.
 - Statistics report page that reads the generated PSO-GA SDN JSON report, copies it into the dashboard data folder, and renders it as a live table for the app.
+- The local API now acts as the source of truth for live convergence curves, telemetry snapshot rows, and route statistics across the dashboard pages.
 
 ## Current Verified Status
 
 - The optimizer and dashboard sources compile successfully.
-- The Streamlit dashboard is serving locally at `http://localhost:8503`.
+- The Streamlit dashboard is serving locally and was verified on `http://localhost:8509`.
 - The live telemetry API is serving JSON on `http://127.0.0.1:8000/api/metrics`.
+- The API payload now includes moving cost-history data, 48 telemetry rows per refresh cycle, and live route statistics for the dashboard pages.
 
 ## Notes
 
