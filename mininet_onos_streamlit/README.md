@@ -11,6 +11,7 @@ This subfolder contains a Streamlit-based rework of the original PSO-GA SDN resi
 - scikit-learn anomaly detection using Isolation Forest
 - Real-time statistical indicators such as entropy, variance, and anomaly trigger status
 - Live API-driven convergence curves, telemetry tables, and statistics refresh across the dashboard pages
+- Restored sidebar controls for scenario selection and route-weight tuning that feed into the live API-backed dashboard state
 
 ## Run locally
 
@@ -37,6 +38,7 @@ streamlit run app.py
 
 - `realtime_comparison_dashboard.py` publishes the local JSON payload.
 - `app.py` consumes live convergence history, telemetry rows, and anomaly data.
+- `app.py` also sends the selected `status`, `w1`, and `w2` values to the API when the trigger button is used.
 - `pages/02_Architecture.py` mirrors the current system state from the same payload.
 - `pages/03_Statistics.py` renders the live statistics report from the API and falls back to the copied JSON report only if the API is unavailable.
 

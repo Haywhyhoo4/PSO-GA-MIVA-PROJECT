@@ -3,7 +3,7 @@ import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import pandas as pd
@@ -157,13 +157,14 @@ class LiveMetricsSource:
     self._refresh_index = 0
     self._latest = self._build_snapshot()
 
-  def _build_snapshot(self):
-    scenario = SCENARIOS[self._refresh_index % len(SCENARIOS)]
+  def _build_snapshot(self, scenario=None, w1=0.6, w2=0.4, refresh_index=None):
+    scenario = scenario or SCENARIOS[self._refresh_index % len(SCENARIOS)]
+    refresh_index = self._refresh_index if refresh_index is None else refresh_index
     network = EnterpriseNetwork()
     optimizer = HybridOptimizer(network)
     promising_regions = optimizer.evolve_population_ga()
     optimal_path, fitness, stats = optimizer.local_search_pso(promising_regions)
-    live_analytics = run_live_optimization(scenario)
+    live_analytics = run_live_optimization(scenario, w1=w1, w2=w2)
 
     mininet = MininetTopologySimulator()
     records = mininet.run_trials(trials=40)
@@ -176,7 +177,11 @@ class LiveMetricsSource:
     return {
       'timestamp': time.time(),
       'scenario': scenario,
-      'refresh_index': self._refresh_index,
+      'refresh_index': refresh_index,
+      'weights': {
+        'w1': round(float(w1), 4),
+        'w2': round(float(w2), 4),
+      },
       'pso_ga': {
         'name': 'PSO-GA Optimizer',
         'best_path': optimal_path,
@@ -210,9 +215,14 @@ class LiveMetricsSource:
       self._latest = snapshot
     return snapshot
 
-  def get_latest(self):
+  def get_latest(self, scenario=None, w1=0.6, w2=0.4):
     with self._lock:
-      return copy.deepcopy(self._latest)
+      if scenario is None and abs(w1 - 0.6) < 1e-9 and abs(w2 - 0.4) < 1e-9:
+        return copy.deepcopy(self._latest)
+
+      refresh_index = self._latest.get('refresh_index', self._refresh_index)
+
+    return self._build_snapshot(scenario=scenario, w1=w1, w2=w2, refresh_index=refresh_index)
 
 
 LIVE_SOURCE = LiveMetricsSource()
@@ -328,6 +338,7 @@ HTML_PAGE = """
 class DashboardHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
+        query_params = parse_qs(parsed.query)
         if parsed.path == '/':
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
@@ -336,7 +347,21 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == '/api/metrics':
-            payload = LIVE_SOURCE.get_latest()
+            requested_status = query_params.get('status', [None])[0]
+            if requested_status not in SCENARIOS:
+                requested_status = None
+
+            try:
+                requested_w1 = float(query_params.get('w1', ['0.6'])[0])
+            except ValueError:
+                requested_w1 = 0.6
+
+            try:
+                requested_w2 = float(query_params.get('w2', ['0.4'])[0])
+            except ValueError:
+                requested_w2 = 0.4
+
+            payload = LIVE_SOURCE.get_latest(requested_status, requested_w1, requested_w2)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Cache-Control', 'no-store')

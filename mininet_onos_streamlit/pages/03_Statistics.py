@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import urllib.request
+from urllib.parse import urlencode
 
 import pandas as pd
 import streamlit as st
@@ -14,6 +15,11 @@ REPORT_COPY_PATH = Path(__file__).resolve().parents[1] / "data" / "pso_ga_sdn_st
 SOURCE_REPORT_PATH = Path(__file__).resolve().parents[2] / "pso_ga_statistics" / "output" / "pso_ga_sdn_statistics.json"
 LIVE_API_URL = "http://127.0.0.1:8000/api/metrics"
 REFRESH_INTERVAL_MS = 2000
+SCENARIO_OPTIONS = (
+    "Normal Operations",
+    "DDoS Attack on Data_Center_1",
+    "Fiber Cut on Backup_Trunk",
+)
 
 
 @st.cache_data
@@ -22,9 +28,10 @@ def load_report(report_path: str) -> dict:
         return json.load(handle)
 
 
-def fetch_live_report():
+def fetch_live_report(status: str, w1: float, w2: float):
     try:
-        with urllib.request.urlopen(LIVE_API_URL, timeout=1) as response:
+        query_string = urlencode({"status": status, "w1": f"{w1:.4f}", "w2": f"{w2:.4f}"})
+        with urllib.request.urlopen(f"{LIVE_API_URL}?{query_string}", timeout=1) as response:
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload.get("statistics_report", {}), "scenario": payload.get("scenario")}
     except Exception as exc:
@@ -43,7 +50,10 @@ if not REPORT_COPY_PATH.exists() and SOURCE_REPORT_PATH.exists():
     REPORT_COPY_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_COPY_PATH.write_text(SOURCE_REPORT_PATH.read_text(encoding="utf-8"), encoding="utf-8")
 
-live_report = fetch_live_report()
+status_value = st.session_state.get("active_status", SCENARIO_OPTIONS[0])
+w1_value = float(st.session_state.get("active_w1", 0.6))
+w2_value = float(st.session_state.get("active_w2", 0.4))
+live_report = fetch_live_report(status_value, w1_value, w2_value)
 if live_report["status"] == "online":
     summary = live_report["payload"]
     data_source = f"Live API feed ({live_report.get('scenario', '--')})"
@@ -86,10 +96,10 @@ metric_cols[3].metric("Outlier Count", summary.get("outlier_count", 0))
 metric_cols[4].metric("Status", summary.get("status", "--"))
 
 st.subheader("Route-Level Statistics Table")
-st.dataframe(route_summary_df, use_container_width=True)
+st.dataframe(route_summary_df, width="stretch")
 
 st.subheader("Overall Statistics Snapshot")
-st.dataframe(overall_metric_df, use_container_width=True)
+st.dataframe(overall_metric_df, width="stretch")
 
 with st.expander("View raw JSON report"):
     st.json(summary)

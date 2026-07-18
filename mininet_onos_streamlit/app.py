@@ -1,5 +1,6 @@
 import json
 import urllib.request
+from urllib.parse import urlencode
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -15,6 +16,11 @@ st.set_page_config(page_title="Mininet-ONOS SDN Resilience Dashboard", layout="w
 
 LIVE_API_URL = "http://127.0.0.1:8000/api/metrics"
 REFRESH_INTERVAL_MS = 2000
+SCENARIO_OPTIONS = (
+    "Normal Operations",
+    "DDoS Attack on Data_Center_1",
+    "Fiber Cut on Backup_Trunk",
+)
 
 if st_autorefresh is not None:
     st_autorefresh(interval=REFRESH_INTERVAL_MS, key="live_api_refresh")
@@ -27,9 +33,11 @@ PATHS = {
 }
 
 
-def fetch_live_metrics():
+def fetch_live_metrics(status: str, w1: float, w2: float):
     try:
-        with urllib.request.urlopen(LIVE_API_URL, timeout=1) as response:
+        query_string = urlencode({"status": status, "w1": f"{w1:.4f}", "w2": f"{w2:.4f}"})
+        request_url = f"{LIVE_API_URL}?{query_string}"
+        with urllib.request.urlopen(request_url, timeout=1) as response:
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload}
     except Exception as exc:
@@ -105,28 +113,49 @@ def render_live_analytics(live_feed):
         st.dataframe(
             telemetry_df[["path", "trial", "status", "latency", "packet_loss_percent", "route_score"]]
             .sort_values(["path", "trial"]),
-            use_container_width=True,
+            width="stretch",
         )
 
     route_summary = statistics.get("route_summary", {})
     if route_summary:
         st.markdown("### 📚 Live Route Statistics")
         route_summary_df = pd.DataFrame.from_dict(route_summary, orient="index").reset_index().rename(columns={"index": "route"})
-        st.dataframe(route_summary_df, use_container_width=True)
+        st.dataframe(route_summary_df, width="stretch")
 
     anomaly_rows = analytics.get("anomaly_rows", [])
     if anomaly_rows:
         st.warning("Anomaly signatures detected in the live telemetry stream.")
-        st.dataframe(pd.DataFrame(anomaly_rows), use_container_width=True)
+        st.dataframe(pd.DataFrame(anomaly_rows), width="stretch")
 
 
 st.title("🛡️ Mininet-ONOS Statistical SDN Optimisation Dashboard")
 st.subheader("Enterprise Resilience Simulation using Mininet, ONOS, Pyswarms, Pandas, and scikit-learn")
 st.markdown("---")
 
+if "active_status" not in st.session_state:
+    st.session_state.active_status = SCENARIO_OPTIONS[0]
+if "active_w1" not in st.session_state:
+    st.session_state.active_w1 = 0.6
+if "active_w2" not in st.session_state:
+    st.session_state.active_w2 = 0.4
+
 st.sidebar.header("🛠️ Simulation Control Center")
 st.sidebar.write("The live dashboard now uses the local API as its source of truth.")
 st.sidebar.write("Telemetry, curves, telemetry tables, and route statistics refresh automatically every 2 seconds.")
+selected_status = st.sidebar.selectbox(
+    "Select Network Security State",
+    SCENARIO_OPTIONS,
+    index=SCENARIO_OPTIONS.index(st.session_state.active_status),
+)
+selected_w1 = st.sidebar.slider("Latency Weight (w1)", 0.0, 1.0, float(st.session_state.active_w1), 0.05)
+selected_w2 = st.sidebar.slider("Packet Loss Weight (w2)", 0.0, 1.0, float(st.session_state.active_w2), 0.05)
+trigger_btn = st.sidebar.button("🚀 Trigger Mininet-ONOS Re-routing", type="primary")
+
+if trigger_btn:
+    st.session_state.active_status = selected_status
+    st.session_state.active_w1 = selected_w1
+    st.session_state.active_w2 = selected_w2
+    st.rerun()
 
 st.sidebar.markdown("### Emulator Assumptions")
 st.sidebar.write("- Mininet acts as the programmable data-plane emulator.")
@@ -134,13 +163,20 @@ st.sidebar.write("- ONOS is treated as the SDN controller orchestrator.")
 st.sidebar.write("- Pyswarms performs continuous route-weight optimisation.")
 st.sidebar.write("- Real-time telemetry is analysed with pandas and scikit-learn.")
 
-live_feed = fetch_live_metrics()
+live_feed = fetch_live_metrics(
+    st.session_state.active_status,
+    float(st.session_state.active_w1),
+    float(st.session_state.active_w2),
+)
 
 col_left, col_right = st.columns([1, 2])
 
 with col_left:
-    status_text = live_feed["payload"].get("scenario", "Waiting for API") if live_feed["status"] == "online" else "API unavailable"
+    status_text = st.session_state.active_status if live_feed["status"] == "online" else "API unavailable"
     st.markdown(f"### Current Status: `{status_text}`")
+    st.caption(
+        f"Active weights: latency={st.session_state.active_w1:.2f}, packet_loss={st.session_state.active_w2:.2f}"
+    )
     st.markdown("### 🔍 Simulated Topology")
     for name, route in PATHS.items():
         st.write(f"**{name}:** {' -> '.join(route)}")

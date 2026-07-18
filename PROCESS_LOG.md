@@ -20,6 +20,7 @@ Build and verify a live SDN comparison dashboard that combines:
 8. Updated the Streamlit app to show live API status, latency/response timing, and a refresh-driven telemetry panel.
 9. Expanded the local API payload so it now serves convergence history, live telemetry rows, anomaly data, and route statistics.
 10. Switched the main dashboard and statistics page to render directly from the API payload instead of relying on button-triggered local recomputation.
+11. Restored the status selector, weight sliders, and trigger button so user selections feed back into the live API request cycle.
 
 ## Files of Interest
 
@@ -80,6 +81,18 @@ Evidence:
 - The response included 48 telemetry rows.
 - The response included a best path inside the statistics report.
 
+### 5. Control-driven live payload verification
+Command:
+
+```bash
+curl -s "http://127.0.0.1:8000/api/metrics?status=Fiber%20Cut%20on%20Backup_Trunk&w1=0.75&w2=0.25"
+```
+
+Evidence:
+- The API returned `Fiber Cut on Backup_Trunk` as the active scenario.
+- The API returned `w1=0.75` and `w2=0.25` in the payload.
+- The response still included 48 live telemetry rows.
+
 ## Current Runtime Status
 
 - Local API server: active on `http://127.0.0.1:8000`
@@ -88,6 +101,7 @@ Evidence:
 - Statistics page: available as a third page in the multipage dashboard and linked to the live API with JSON fallback.
 - The architecture SVG asset is packaged under the Streamlit app asset directory for stable media loading.
 - The main analytics page, moving curves, telemetry snapshot, and route statistics now refresh continuously from the local API.
+- The dashboard sidebar controls now steer that live API stream without removing the continuous refresh behavior.
 - Port 8501 and 8502 were previously attempted, but each had a conflicting process or startup state.
 
 ## Interpretation

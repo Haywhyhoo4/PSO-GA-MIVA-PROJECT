@@ -98,6 +98,7 @@ A full execution and verification trail is recorded in [PROCESS_LOG.md](PROCESS_
 - The architecture page is packaged as a dedicated multipage Streamlit entry and loads the diagram from the local app asset store.
 - Statistics report page that reads the generated PSO-GA SDN JSON report, copies it into the dashboard data folder, and renders it as a live table for the app.
 - The local API now acts as the source of truth for live convergence curves, telemetry snapshot rows, and route statistics across the dashboard pages.
+- The status dropdown, weight sliders, and trigger button remain available in the main dashboard and now apply the chosen scenario and weights to the live API refresh loop.
 
 ## Current Verified Status
 
@@ -105,6 +106,7 @@ A full execution and verification trail is recorded in [PROCESS_LOG.md](PROCESS_
 - The Streamlit dashboard is serving locally and was verified on `http://localhost:8509`.
 - The live telemetry API is serving JSON on `http://127.0.0.1:8000/api/metrics`.
 - The API payload now includes moving cost-history data, 48 telemetry rows per refresh cycle, and live route statistics for the dashboard pages.
+- The API also accepts `status`, `w1`, and `w2` query parameters so sidebar control changes can drive live analytics updates.
 
 ## Notes
 

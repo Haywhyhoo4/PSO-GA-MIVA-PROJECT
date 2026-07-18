@@ -1,6 +1,7 @@
 import json
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlencode
 
 import streamlit as st
 
@@ -12,11 +13,17 @@ except ImportError:
 LIVE_API_URL = "http://127.0.0.1:8000/api/metrics"
 ARCHITECTURE_IMAGE = Path(__file__).resolve().parents[1] / "assets" / "architecture_overview.svg"
 REFRESH_INTERVAL_MS = 2000
+SCENARIO_OPTIONS = (
+    "Normal Operations",
+    "DDoS Attack on Data_Center_1",
+    "Fiber Cut on Backup_Trunk",
+)
 
 
-def fetch_live_metrics():
+def fetch_live_metrics(status: str, w1: float, w2: float):
     try:
-        with urllib.request.urlopen(LIVE_API_URL, timeout=1) as response:
+        query_string = urlencode({"status": status, "w1": f"{w1:.4f}", "w2": f"{w2:.4f}"})
+        with urllib.request.urlopen(f"{LIVE_API_URL}?{query_string}", timeout=1) as response:
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload}
     except Exception as exc:
@@ -31,7 +38,10 @@ if st_autorefresh is not None:
 st.title("🏗️ SDN Architecture View")
 st.caption("This page presents the Mininet → ONOS → Pyswarms control loop and mirrors the current live telemetry state from the local API.")
 
-live_feed = fetch_live_metrics()
+status_value = st.session_state.get("active_status", SCENARIO_OPTIONS[0])
+w1_value = float(st.session_state.get("active_w1", 0.6))
+w2_value = float(st.session_state.get("active_w2", 0.4))
+live_feed = fetch_live_metrics(status_value, w1_value, w2_value)
 
 if live_feed["status"] == "online":
     payload = live_feed["payload"]
@@ -48,7 +58,10 @@ if live_feed["status"] == "online":
     c3.metric("Packet Loss", f"{pso_ga.get('avg_packet_loss_percent', '--'):.4f}%" if isinstance(pso_ga.get('avg_packet_loss_percent'), (int, float)) else "--")
     c4.metric("Mininet Std Dev", f"{mininet.get('std_latency_ms', '--'):.2f}" if isinstance(mininet.get('std_latency_ms'), (int, float)) else "--")
 
-    st.caption(f"Active scenario: {payload.get('scenario', '--')} | Best live route: {analytics.get('best_path', '--')}")
+    st.caption(
+        f"Active scenario: {payload.get('scenario', '--')} | Best live route: {analytics.get('best_path', '--')} | "
+        f"Weights: {payload.get('weights', {}).get('w1', 0.6):.2f}/{payload.get('weights', {}).get('w2', 0.4):.2f}"
+    )
 
     st.markdown("### Live Interaction Zones")
     left, middle, right = st.columns(3)
