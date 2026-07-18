@@ -78,7 +78,12 @@ python sdn_optimizer.py
 
 ## Verification
 
-The script was executed successfully in the workspace using the local virtual environment, and it produced a valid output showing the optimized path selection and computed fitness metrics.
+The project has been validated with fresh verification commands:
+
+- `python -m py_compile mininet_onos_streamlit/app.py mininet_onos_streamlit/pages/02_Architecture.py`
+- `streamlit run mininet_onos_streamlit/app.py`
+
+These checks confirm the dashboard and architecture page are syntactically valid and can be served locally.
 
 ## Process Self-Documentation
 
@@ -88,6 +93,7 @@ A full execution and verification trail is recorded in [PROCESS_LOG.md](PROCESS_
 
 - Main analytics dashboard in the Streamlit app.
 - Architecture overview page in the Streamlit multipage app showing the Mininet → ONOS → Pyswarms control loop with a live telemetry-backed system diagram.
+- The architecture page is packaged as a dedicated multipage Streamlit entry and loads the diagram from the local app asset store.
 
 ## Current Verified Status
 
