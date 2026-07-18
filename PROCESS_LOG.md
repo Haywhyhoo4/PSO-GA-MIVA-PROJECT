@@ -69,6 +69,7 @@ Evidence:
 - Local API server: active on `http://127.0.0.1:8000`
 - Streamlit dashboard: active locally via the project app entrypoint.
 - Architecture page: available as a second Streamlit page in the multi-page dashboard with the system diagram and live interaction summary.
+- Statistics page: available as a third page in the multipage dashboard and linked to the generated JSON statistics report.
 - The architecture SVG asset is packaged under the Streamlit app asset directory for stable media loading.
 - Port 8501 and 8502 were previously attempted, but each had a conflicting process or startup state.
 

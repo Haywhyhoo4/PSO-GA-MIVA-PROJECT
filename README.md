@@ -94,6 +94,7 @@ A full execution and verification trail is recorded in [PROCESS_LOG.md](PROCESS_
 - Main analytics dashboard in the Streamlit app.
 - Architecture overview page in the Streamlit multipage app showing the Mininet → ONOS → Pyswarms control loop with a live telemetry-backed system diagram.
 - The architecture page is packaged as a dedicated multipage Streamlit entry and loads the diagram from the local app asset store.
+- Statistics report page that reads the generated PSO-GA SDN JSON report, copies it into the dashboard data folder, and renders it as a live table for the app.
 
 ## Current Verified Status
 
