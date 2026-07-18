@@ -1,0 +1,81 @@
+# Process Self-Documentation Log
+
+## Objective
+Build and verify a live SDN comparison dashboard that combines:
+
+- a PSO-GA optimizer baseline,
+- a Mininet-style simulator,
+- a local JSON telemetry API,
+- and a Streamlit analytics dashboard that refreshes from live telemetry.
+
+## Work Completed
+
+1. Confirmed the runnable optimizer implementation in the project root.
+2. Added reproducible documentation and a dependency manifest.
+3. Implemented a Mininet-style simulator with statistical summarization and plotting.
+4. Added a live local API server for comparison telemetry.
+5. Created a Streamlit dashboard variant under `mininet_onos_streamlit/`.
+6. Added a dedicated architecture page under `pages/02_Architecture.py` with a visual SVG diagram and live interaction context.
+7. Debugged the optimization callback shape so the Pyswarms objective returns a valid particle-wise cost vector.
+8. Updated the Streamlit app to show live API status, latency/response timing, and a refresh-driven telemetry panel.
+
+## Files of Interest
+
+- `sdn_optimizer.py` — baseline hybrid optimizer
+- `mininet_sdn_simulator.py` — statistical simulation runner
+- `realtime_comparison_dashboard.py` — local JSON telemetry API and live comparison dashboard server
+- `comparison_dashboard.py` — one-shot comparison summary asset generator
+- `mininet_onos_streamlit/app.py` — Streamlit analytics dashboard
+- `mininet_onos_streamlit/requirements.txt` — subproject dependencies
+- `mininet_onos_streamlit/README.md` — subproject usage instructions
+
+## Verification Commands
+
+### 1. Syntax verification
+Command:
+
+```bash
+python -m py_compile mininet_onos_streamlit/app.py
+```
+
+Evidence:
+- Exit code was `0`.
+- No syntax errors were reported.
+
+### 2. Streamlit launch verification
+Command:
+
+```bash
+python -m streamlit run mininet_onos_streamlit/app.py --server.headless true --server.port 8503
+```
+
+Evidence:
+- Streamlit reported: `Local URL: http://localhost:8503`
+- This confirms the dashboard can be served locally.
+
+### 3. Local API verification
+Command:
+
+```bash
+curl -s http://127.0.0.1:8000/api/metrics
+```
+
+Evidence:
+- The endpoint returned a JSON payload containing live route and telemetry values.
+- This confirms the local telemetry source is active.
+
+## Current Runtime Status
+
+- Local API server: active on `http://127.0.0.1:8000`
+- Streamlit dashboard: active on `http://localhost:8503`
+- Architecture page: available as a second Streamlit page in the multi-page dashboard with the system diagram and live interaction summary.
+- Port 8501 and 8502 were previously attempted, but each had a conflicting process or startup state.
+
+## Interpretation
+
+The implementation now has a documented, reproducible path from:
+
+1. simulated SDN telemetry generation,
+2. optimization and statistical analysis,
+3. refresh-driven API updates,
+4. to a live Streamlit presentation layer showing resilience metrics and anomaly context.
