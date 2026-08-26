@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
+from live_backend import LOCAL_LIVE_SOURCE
 
 try:
     from streamlit_autorefresh import st_autorefresh
@@ -41,7 +42,13 @@ def fetch_live_metrics(status: str, w1: float, w2: float):
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload}
     except Exception as exc:
-        return {"status": "fallback", "error": str(exc)}
+        payload = LOCAL_LIVE_SOURCE.get_latest(status, w1, w2)
+        return {
+            "status": "online",
+            "payload": payload,
+            "data_source": "local_fallback",
+            "api_error": str(exc),
+        }
 
 
 def render_live_snapshot(live_feed):
@@ -174,6 +181,8 @@ col_left, col_right = st.columns([1, 2])
 with col_left:
     status_text = st.session_state.active_status if live_feed["status"] == "online" else "API unavailable"
     st.markdown(f"### Current Status: `{status_text}`")
+    if live_feed.get("data_source") == "local_fallback":
+        st.info("Using in-app analytics fallback because the local API endpoint is unavailable in this deployment.")
     st.caption(
         f"Active weights: latency={st.session_state.active_w1:.2f}, packet_loss={st.session_state.active_w2:.2f}"
     )

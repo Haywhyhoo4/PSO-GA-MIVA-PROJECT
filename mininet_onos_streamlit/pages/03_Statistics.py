@@ -2,9 +2,16 @@ import json
 from pathlib import Path
 import urllib.request
 from urllib.parse import urlencode
+import sys
 
 import pandas as pd
 import streamlit as st
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from live_backend import LOCAL_LIVE_SOURCE
 
 try:
     from streamlit_autorefresh import st_autorefresh
@@ -35,7 +42,14 @@ def fetch_live_report(status: str, w1: float, w2: float):
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload.get("statistics_report", {}), "scenario": payload.get("scenario")}
     except Exception as exc:
-        return {"status": "fallback", "error": str(exc)}
+        payload = LOCAL_LIVE_SOURCE.get_latest(status, w1, w2)
+        return {
+            "status": "online",
+            "payload": payload.get("statistics_report", {}),
+            "scenario": payload.get("scenario"),
+            "data_source": "local_fallback",
+            "api_error": str(exc),
+        }
 
 
 st.set_page_config(page_title="PSO-GA Statistics", layout="wide")
@@ -56,7 +70,10 @@ w2_value = float(st.session_state.get("active_w2", 0.4))
 live_report = fetch_live_report(status_value, w1_value, w2_value)
 if live_report["status"] == "online":
     summary = live_report["payload"]
-    data_source = f"Live API feed ({live_report.get('scenario', '--')})"
+    if live_report.get("data_source") == "local_fallback":
+        data_source = f"In-app analytics fallback ({live_report.get('scenario', '--')})"
+    else:
+        data_source = f"Live API feed ({live_report.get('scenario', '--')})"
 else:
     report_path = str(REPORT_COPY_PATH if REPORT_COPY_PATH.exists() else SOURCE_REPORT_PATH)
     summary = load_report(report_path)

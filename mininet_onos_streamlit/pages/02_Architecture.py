@@ -2,8 +2,15 @@ import json
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlencode
+import sys
 
 import streamlit as st
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from live_backend import LOCAL_LIVE_SOURCE
 
 try:
     from streamlit_autorefresh import st_autorefresh
@@ -27,7 +34,13 @@ def fetch_live_metrics(status: str, w1: float, w2: float):
             payload = json.loads(response.read().decode("utf-8"))
         return {"status": "online", "payload": payload}
     except Exception as exc:
-        return {"status": "fallback", "error": str(exc)}
+        payload = LOCAL_LIVE_SOURCE.get_latest(status, w1, w2)
+        return {
+            "status": "online",
+            "payload": payload,
+            "data_source": "local_fallback",
+            "api_error": str(exc),
+        }
 
 
 st.set_page_config(page_title="Architecture Overview", layout="wide")
@@ -50,6 +63,8 @@ if live_feed["status"] == "online":
     analytics = payload.get("live_analytics", {})
 
     st.success("Live telemetry connected")
+    if live_feed.get("data_source") == "local_fallback":
+        st.info("Using in-app analytics fallback because the local API endpoint is unavailable in this deployment.")
     st.image(str(ARCHITECTURE_IMAGE), caption="Architecture of the simulated SDN resilience control loop")
 
     c1, c2, c3, c4 = st.columns(4)
