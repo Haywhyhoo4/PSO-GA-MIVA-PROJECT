@@ -69,8 +69,16 @@ def render_live_snapshot(live_feed):
 
 def render_live_analytics(live_feed):
     if live_feed["status"] != "online":
-        st.warning("Live analytics are waiting for the local API to become available.")
-        return
+        payload = LOCAL_LIVE_SOURCE.get_latest(
+            st.session_state.active_status,
+            float(st.session_state.active_w1),
+            float(st.session_state.active_w2),
+        )
+        live_feed = {
+            "status": "online",
+            "payload": payload,
+            "data_source": "local_fallback",
+        }
 
     payload = live_feed["payload"]
     analytics = payload.get("live_analytics", {})
@@ -179,10 +187,11 @@ live_feed = fetch_live_metrics(
 col_left, col_right = st.columns([1, 2])
 
 with col_left:
-    status_text = st.session_state.active_status if live_feed["status"] == "online" else "API unavailable"
+    payload = live_feed.get("payload", {}) if isinstance(live_feed, dict) else {}
+    status_text = payload.get("scenario", st.session_state.active_status)
     st.markdown(f"### Current Status: `{status_text}`")
     if live_feed.get("data_source") == "local_fallback":
-        st.info("Using in-app analytics fallback because the local API endpoint is unavailable in this deployment.")
+        st.info("Deployment mode: using in-app analytics fallback because localhost APIs are not reachable on Streamlit Cloud.")
     st.caption(
         f"Active weights: latency={st.session_state.active_w1:.2f}, packet_loss={st.session_state.active_w2:.2f}"
     )
@@ -193,11 +202,14 @@ with col_left:
     render_live_snapshot(live_feed)
     if live_feed["status"] == "online":
         analytics = live_feed["payload"].get("live_analytics", {})
-        st.success("✅ Live optimisation loop is running from the local API")
+        success_message = "In-app optimisation loop is running"
+        if live_feed.get("data_source") != "local_fallback":
+            success_message = "Live optimisation loop is running from the local API"
+        st.success(success_message)
         st.metric("Selected Path", analytics.get("best_path", "--"))
         st.metric("Execution Time", f"{analytics.get('execution_time_ms', 0):.2f} ms")
     else:
-        st.warning("The dashboard is waiting for the local API feed.")
+        st.warning("The dashboard could not initialize its analytics state.")
 
 with col_right:
     render_live_analytics(live_feed)
