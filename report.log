@@ -150,3 +150,26 @@
 2026-07-18 02:24:27,978 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -30.000786211528673, best pos: [-1.20663512  0.75882995]
 2026-07-18 02:27:01,706 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
 2026-07-18 02:27:01,747 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -78.64210252337158, best pos: [-2.30379605 -0.84691412]
+2026-07-18 02:32:35,568 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
+2026-07-18 02:32:35,602 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -63.73871580180607, best pos: [-1.8819509  -0.69746496]
+2026-07-18 02:38:16,215 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
+2026-07-18 02:38:16,285 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -46.85343870896418, best pos: [-1.55212727 -0.14504248]
+2026-07-18 02:49:23,201 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
+2026-07-18 02:49:23,259 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -45.47280306341372, best pos: [-1.40903593 -0.19402448]
+2026-07-18 02:50:02,729 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
+2026-07-18 02:50:02,735 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -31.742566124883997, best pos: [-1.1540274   0.08001952]
+2026-07-18 02:50:09,026 - pyswarms.single.global_best - INFO - Optimize for 8 iters with {'c1': 0.5, 'c2': 0.3, 'w': 0.9}
+2026-07-18 02:50:09,028 - pyswarms.single.global_best - INFO - Optimization finished | best cost: -536.5224907171832, best pos: [-1.91071775 -0.77977151]
+2026-07-18 02:53:45,544 - asyncio - ERROR - Task exception was never retrieved
+future: <Task finished name='Task-5295' coro=<WebSocketProtocol13.write_message.<locals>.wrapper() done, defined at /Users/ayomideadesiyan/Library/CloudStorage/OneDrive-Personal/Project/PSO-GA MIVA PROJECT/.venv/lib/python3.9/site-packages/tornado/websocket.py:1111> exception=WebSocketClosedError()>
+Traceback (most recent call last):
+  File "/Users/ayomideadesiyan/Library/CloudStorage/OneDrive-Personal/Project/PSO-GA MIVA PROJECT/.venv/lib/python3.9/site-packages/tornado/websocket.py", line 1113, in wrapper
+    await fut
+tornado.iostream.StreamClosedError: Stream is closed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/ayomideadesiyan/Library/CloudStorage/OneDrive-Personal/Project/PSO-GA MIVA PROJECT/.venv/lib/python3.9/site-packages/tornado/websocket.py", line 1115, in wrapper
+    raise WebSocketClosedError()
+tornado.websocket.WebSocketClosedError
